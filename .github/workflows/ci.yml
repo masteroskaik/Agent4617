@@ -20,7 +20,7 @@ jobs:
     name: Backend — tests, lint, sécurité
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Installer Tesseract (OCR)
         run: sudo apt-get update && sudo apt-get install -y tesseract-ocr
@@ -54,7 +54,7 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v4
         with:
@@ -79,7 +79,7 @@ jobs:
     name: Scan de secrets (gitleaks)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # historique complet, pas seulement le dernier commit
 
@@ -92,7 +92,7 @@ jobs:
     name: Image Docker — construction et contrôle
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Construire l'image
         run: docker build -t agent4617-api .
