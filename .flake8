@@ -1,0 +1,8 @@
+[flake8]
+# Les générateurs de CV/lettre et les tests contiennent de longs textes en
+# français (modèles de phrases, annonces d'exemple) : on n'y impose pas la
+# longueur de ligne. Tout le reste reste soumis à la limite de la CI.
+per-file-ignores =
+    backend/documents/*.py: E501
+    backend/processing/filtering.py: E501
+    tests/*.py: E501

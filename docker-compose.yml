@@ -1,0 +1,15 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: agent4617
+      POSTGRES_PASSWORD: agent4617
+      POSTGRES_DB: agent4617
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - agent4617_pgdata:/var/lib/postgresql/data
+
+volumes:
+  agent4617_pgdata:

@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+*.session
+*.session-journal
+logs/
+candidatures/
+
+# Fichiers locaux du frontend (adresse du serveur) et dépendances
+frontend/.env.local
+frontend/.env*.local
+node_modules/
+.next/

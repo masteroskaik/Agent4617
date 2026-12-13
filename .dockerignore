@@ -1,0 +1,19 @@
+# Rien de tout ça ne doit entrer dans l'image (secrets, bruit, poids inutile).
+.git
+.github
+.env
+.env.*
+*.session
+*.session-journal
+logs/
+candidatures/
+frontend/
+tests/
+__pycache__/
+*.pyc
+.pytest_cache/
+.flake8
+GUIDE.txt
+DEPLOIEMENT.txt
+docker-compose.yml
+README.md

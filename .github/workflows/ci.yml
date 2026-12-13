@@ -1,0 +1,120 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Droits minimum : la CI peut lire le code, rien d'autre.
+permissions:
+  contents: read
+
+# Un nouveau push annule la vérification précédente de la même branche.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend — tests, lint, sécurité
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Installer Tesseract (OCR)
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Installer les dépendances
+        run: |
+          pip install -r requirements.txt
+          pip install flake8 bandit pip-audit
+
+      - name: Lint (flake8)
+        run: flake8 backend/ tests/ main.py --max-line-length=110
+
+      - name: Analyse statique de sécurité (bandit)
+        run: bandit -r backend/ main.py -ll
+
+      - name: Vulnérabilités des dépendances (pip-audit)
+        run: pip-audit -r requirements.txt
+
+      - name: Tests (pytest)
+        run: pytest tests/ -v
+
+  frontend:
+    name: Frontend — build, lint
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build de production
+        run: npm run build
+
+      - name: Vulnérabilités des dépendances (npm audit)
+        run: npm audit --audit-level=high
+        continue-on-error: true # signale sans bloquer — beaucoup de faux positifs transitifs côté npm
+
+  secrets:
+    name: Scan de secrets (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # historique complet, pas seulement le dernier commit
+
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  docker:
+    name: Image Docker — construction et contrôle
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Construire l'image
+        run: docker build -t agent4617-api .
+
+      # Vérifie ce que Render utilisera vraiment : OCR et PDF doivent fonctionner.
+      - name: Contrôler les programmes système dans l'image
+        run: |
+          docker run --rm agent4617-api python - <<'PY'
+          import pytesseract
+          from weasyprint import HTML
+          langues = pytesseract.get_languages()
+          assert "fra" in langues and "eng" in langues, langues
+          assert HTML(string="<p>Bonjour é à ç</p>").write_pdf()[:4] == b"%PDF"
+          print("OCR (fra, eng) et PDF : OK")
+          PY
+
+      - name: Contrôler que l'API démarre et répond
+        run: |
+          docker run -d --name api -p 8000:8000 -e PURGE_AU_DEMARRAGE=0 agent4617-api
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8000/health && exit 0
+            sleep 2
+          done
+          docker logs api
+          exit 1

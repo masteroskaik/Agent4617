@@ -1,0 +1,280 @@
+@import "tailwindcss";
+
+/* ───────── Thème : variables claires / sombres ───────── */
+:root,
+[data-theme="light"],
+:root:not([data-theme]) {
+  color-scheme: light;
+  --bg: #f2f5ff;
+  --surface: rgba(255, 255, 255, 0.72);
+  --surface-strong: rgba(255, 255, 255, 0.95);
+  --surface-solid: #ffffff;
+  --border: rgba(15, 27, 61, 0.09);
+  --ink: #0d1736;
+  --ink-soft: #5a6784;
+  --accent: #2f6bff;
+  --accent-dark: #1f4fd1;
+  --accent-soft: rgba(47, 107, 255, 0.1);
+  --accent-2: #06b6d4;
+  --success: #16a34a;
+  --danger: #dc2626;
+  --glow: 47 107 255;
+  --aurora-opacity: 0.4;
+  --shadow: 0 10px 40px -14px rgba(31, 79, 209, 0.25);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #060a16;
+  --surface: rgba(255, 255, 255, 0.045);
+  --surface-strong: rgba(255, 255, 255, 0.08);
+  --surface-solid: #0c1325;
+  --border: rgba(255, 255, 255, 0.09);
+  --ink: #eef3ff;
+  --ink-soft: #97a6c8;
+  --accent: #5b8cff;
+  --accent-dark: #9bbaff;
+  --accent-soft: rgba(91, 140, 255, 0.14);
+  --accent-2: #22d3ee;
+  --success: #34d399;
+  --danger: #ff7a7a;
+  --glow: 91 140 255;
+  --aurora-opacity: 0.55;
+  --shadow: 0 10px 40px -12px rgba(0, 0, 0, 0.6);
+}
+
+
+@theme inline {
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-border: var(--border);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-accent: var(--accent);
+  --color-accent-dark: var(--accent-dark);
+  --color-accent-soft: var(--accent-soft);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --color-navy: #050a19;
+  --color-navy-soft: #0f1a35;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  letter-spacing: -0.005em;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+::selection {
+  background: rgb(var(--glow) / 0.35);
+}
+
+@property --angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@layer components {
+/* ───────── Fond « aurore » animé ───────── */
+.aurora {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--bg);
+}
+.aurora i {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(90px);
+  opacity: var(--aurora-opacity);
+  animation: derive 24s ease-in-out infinite alternate;
+}
+.aurora i:nth-child(1) { width: 46vw; height: 46vw; left: -10vw; top: -14vw; background: #2b59ff; }
+.aurora i:nth-child(2) { width: 38vw; height: 38vw; right: -8vw; top: 8vh; background: #22d3ee; animation-delay: -8s; animation-duration: 30s; opacity: calc(var(--aurora-opacity) * 0.7); }
+.aurora i:nth-child(3) { width: 42vw; height: 42vw; left: 28vw; bottom: -22vw; background: #7c5cff; animation-delay: -14s; animation-duration: 36s; opacity: calc(var(--aurora-opacity) * 0.75); }
+.aurora::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: radial-gradient(ellipse at 50% 0%, #000 20%, transparent 75%);
+}
+@keyframes derive {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(6vw, 5vh, 0) scale(1.18); }
+}
+
+/* ───────── Verre, lueur, dégradés ───────── */
+.glass {
+  background: var(--surface);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+
+.spotlight {
+  position: relative;
+  overflow: hidden;
+}
+.spotlight::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), rgb(var(--glow) / 0.18), transparent 60%);
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+.spotlight:hover::before { opacity: 1; }
+
+.gradient-text {
+  background: linear-gradient(100deg, var(--accent) 0%, var(--accent-2) 55%, #a78bfa 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  background-size: 200% auto;
+  animation: defile 8s linear infinite;
+}
+@keyframes defile { to { background-position: 200% center; } }
+
+.btn-primary {
+  position: relative;
+  overflow: hidden;
+  color: #fff;
+  background: linear-gradient(135deg, #3b6dff 0%, #5b8cff 45%, #22b8f0 100%);
+  box-shadow: 0 8px 24px -8px rgb(var(--glow) / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.25);
+  transition: transform 0.2s, box-shadow 0.2s, filter 0.2s;
+}
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+  box-shadow: 0 12px 30px -8px rgb(var(--glow) / 0.85), inset 0 1px 0 rgb(255 255 255 / 0.3);
+}
+.btn-primary:active:not(:disabled) { transform: translateY(0) scale(0.99); }
+.btn-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.35) 50%, transparent 65%);
+  transform: translateX(-120%);
+}
+.btn-primary:hover:not(:disabled)::after { transform: translateX(120%); transition: transform 0.7s; }
+
+.btn-ghost {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  transition: background 0.2s, border-color 0.2s, transform 0.2s;
+}
+.btn-ghost:hover { background: var(--accent-soft); border-color: rgb(var(--glow) / 0.4); }
+
+/* ───────── Animations d'apparition, squelette ───────── */
+.fade-up { animation: monte 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes monte { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+.shimmer {
+  background: linear-gradient(100deg, var(--surface) 30%, var(--surface-strong) 50%, var(--surface) 70%);
+  background-size: 200% 100%;
+  animation: scintille 1.4s linear infinite;
+}
+@keyframes scintille { to { background-position: -200% 0; } }
+
+.ring {
+  stroke-dasharray: var(--c);
+  stroke-dashoffset: var(--to);
+  animation: anneau 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes anneau { from { stroke-dashoffset: var(--c); } }
+
+.pulse-dot { animation: pouls 2s ease-out infinite; }
+@keyframes pouls {
+  0% { box-shadow: 0 0 0 0 rgb(52 211 153 / 0.6); }
+  100% { box-shadow: 0 0 0 10px rgb(52 211 153 / 0); }
+}
+
+.fab-ring::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 9999px;
+  border: 2px solid rgb(var(--glow) / 0.45);
+  animation: onde 2.8s ease-out infinite;
+}
+@keyframes onde { from { transform: scale(0.9); opacity: 1; } to { transform: scale(1.35); opacity: 0; } }
+
+.dots span { animation: saute 1.2s infinite ease-in-out; }
+.dots span:nth-child(2) { animation-delay: 0.15s; }
+.dots span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes saute { 0%, 80%, 100% { transform: translateY(0); opacity: 0.4; } 40% { transform: translateY(-4px); opacity: 1; } }
+
+input[type="range"] { accent-color: var(--accent); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Légère flottaison (bouton de l'assistant) */
+.flotte { animation: flotte 4.8s ease-in-out infinite; }
+@keyframes flotte { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+
+/* ───────── Touches « 2026 » ───────── */
+
+/* Verre plus dense : barre fixe, menus, panneaux au-dessus du contenu */
+.glass-strong {
+  background: color-mix(in srgb, var(--surface-solid) 92%, transparent);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+
+/* Bordure en dégradé qui tourne lentement */
+.border-gradient {
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(color-mix(in srgb, var(--surface-solid) 88%, transparent), color-mix(in srgb, var(--surface-solid) 88%, transparent)) padding-box,
+    conic-gradient(from var(--angle), #3b6dff, #22d3ee, #a78bfa, #3b6dff) border-box;
+  animation: tourne 9s linear infinite;
+  box-shadow: var(--shadow);
+}
+@keyframes tourne { to { --angle: 360deg; } }
+
+/* Grain très léger sur le fond (relief « papier ») */
+.aurora::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* Liste déroulante personnalisée */
+.pop { animation: pop 0.16s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; transform-origin: top; }
+@keyframes pop { from { opacity: 0; transform: translateY(-6px) scale(0.97); } to { opacity: 1; transform: none; } }
+
+/* Barres de défilement fines */
+* { scrollbar-width: thin; scrollbar-color: rgb(var(--glow) / 0.35) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: rgb(var(--glow) / 0.3); border-radius: 9999px; border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background: rgb(var(--glow) / 0.55); background-clip: content-box; border: 2px solid transparent; }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 12px; }
+
+}

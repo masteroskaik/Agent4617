@@ -1,0 +1,7 @@
+Polices intégrées au projet pour que le CV soit identique sur toutes les machines.
+Sans elles, Windows remplace Carlito (absente) par une police plus large et le bas
+du CV peut sortir de la page.
+
+- Carlito (compatible Calibri) : licence SIL Open Font License 1.1 (LICENSE-Carlito.txt)
+- DejaVu Serif Bold : licence libre Bitstream Vera / DejaVu (LICENSE-DejaVu.txt)
+Redistribution autorisée avec ces mentions.
