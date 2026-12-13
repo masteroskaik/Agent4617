@@ -4,7 +4,7 @@
 # Python « simple » de Render n'installe pas :
 #   - Tesseract  : lire le texte des captures d'annonces (OCR, français + anglais)
 #   - Pango      : fabriquer les PDF (CV et lettre) avec WeasyPrint
-FROM python:3.12-slim-bookworm
+FROM python:3.15-slim-bookworm
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
