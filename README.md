@@ -108,8 +108,10 @@ Pour recalculer tous les scores après un changement de règles : `python -m bac
 ### Les sources
 
 - **Telegram** (`collector_telegram.py`) : bibliothèque Telethon. Les canaux se règlent avec
-  `TELEGRAM_CHANNELS`. Elle demande une **session ouverte avec ton numéro** : elle tourne donc
-  depuis ton ordinateur.
+  `TELEGRAM_CHANNELS`. Elle utilise une **session** d'un compte Telegram **dédié** : un fichier
+  `.session` sur ton PC, ou un texte `TELEGRAM_SESSION_STRING` dans un secret GitHub (option 2 de
+  `DEPLOIEMENT.txt`, section 10.B). La collecte n'est jamais interactive : une session expirée est
+  signalée dans le journal, sans rien bloquer.
 - **France Travail** (`collector_feeds.py`) : API officielle, jusqu'à 50 résultats par mot-clé,
   3 tentatives en cas d'échec. Mots-clés réglables avec `FRANCE_TRAVAIL_MOTS_CLES`.
 - **Import manuel** (`collector_manual.py`) : texte et/ou image envoyés depuis le site.
@@ -257,6 +259,7 @@ Le modèle complet et commenté est `.env.example`.
 | `GROQ_API_KEY`, `GROQ_MODEL` | Clé et modèle de l'IA. Sans clé, l'extraction fine est ignorée. |
 | `FRONTEND_ORIGIN` | Adresse exacte du site autorisée par le serveur (CORS). `*` seulement en local. |
 | `TELEGRAM_API_ID`, `TELEGRAM_API_HASH`, `TELEGRAM_CHANNELS`, `TELEGRAM_SESSION_NAME` | Collecte Telegram. |
+| `TELEGRAM_SESSION_STRING` | Session Telegram en texte (GitHub Actions seulement). Accès complet au compte : jamais dans le code. |
 | `FRANCE_TRAVAIL_CLIENT_ID`, `FRANCE_TRAVAIL_CLIENT_SECRET`, `FRANCE_TRAVAIL_MOTS_CLES` | Collecte France Travail. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Envoi d'e-mails (facultatif). Avec Gmail : un *mot de passe d'application*. |
 | `ASSISTANT_MAX_PAR_JOUR` | Plafond de questions à l'assistant par jour (200). |
@@ -285,6 +288,7 @@ npm run dev
 | Commande | Effet |
 |---|---|
 | `python main.py` | Collecte Telegram + France Travail, puis purge. |
+| `python -m backend.ingestion.collector_telegram --session-string` | Crée la session Telegram en texte (pour GitHub Actions). |
 | `python -m backend.db.check_connection` | Diagnostique la connexion à la base. |
 | `python -m backend.db.purge --simuler` | Compte les offres qui seraient supprimées. |
 | `python -m backend.db.purge` | Supprime les offres de plus de 2 mois. |
@@ -484,8 +488,8 @@ En résumé :
 git push ──► GitHub (CI) ──► tout vert ──► Render (API)  +  Vercel (site)  ──► Neon (base)
 ```
 
-La collecte France Travail tourne chaque nuit sur GitHub Actions ; la collecte Telegram tourne depuis ton
-ordinateur (Planificateur de tâches Windows).
+La collecte France Travail tourne chaque nuit sur GitHub Actions. La collecte Telegram tourne, au choix, depuis
+ton ordinateur (Planificateur de tâches Windows) ou sur GitHub Actions avec une session en texte.
 
 ---
 
@@ -511,7 +515,7 @@ ordinateur (Planificateur de tâches Windows).
 - **La suppression à 60 jours est définitive**, sans corbeille.
 - **Un seul gabarit de CV** (`template="2"`).
 - **Render gratuit s'endort** après environ 15 minutes d'inactivité ; la surveillance toutes les 5 minutes l'évite.
-- **Telegram ne peut pas tourner en ligne** (session personnelle) : la collecte reste sur ton ordinateur.
+- **Telegram sur GitHub** demande une session en texte (accès complet au compte) : utilise un compte Telegram dédié, jamais ton compte principal. Sinon, la collecte Telegram reste sur ton ordinateur.
 
 ---
 

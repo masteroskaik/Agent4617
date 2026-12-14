@@ -7,6 +7,7 @@ import time
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 from telethon import TelegramClient
+from telethon.sessions import StringSession
 from telethon.tl.types import MessageEntityTextUrl
 
 from backend.db.models import TelegramChannelState
@@ -18,6 +19,9 @@ logger = logging.getLogger(__name__)
 TELEGRAM_API_ID = os.getenv("TELEGRAM_API_ID")
 TELEGRAM_API_HASH = os.getenv("TELEGRAM_API_HASH")
 TELEGRAM_SESSION_NAME = os.getenv("TELEGRAM_SESSION_NAME", "agent4617_session")
+# Session sous forme de TEXTE (pour GitHub Actions, où on ne peut pas garder de
+# fichier .session). Si elle est définie, elle remplace le fichier de session.
+TELEGRAM_SESSION_STRING = os.getenv("TELEGRAM_SESSION_STRING", "")
 TELEGRAM_CHANNELS = [
     c.strip() for c in os.getenv("TELEGRAM_CHANNELS", "").split(",") if c.strip()
 ]
@@ -171,6 +175,12 @@ async def _collect_channel(client: TelegramClient, db: Session, channel: str) ->
     return resultat
 
 
+def _creer_client() -> TelegramClient:
+    """Client Telegram : session en texte (GitHub Actions) ou fichier .session (PC)."""
+    session = StringSession(TELEGRAM_SESSION_STRING) if TELEGRAM_SESSION_STRING else TELEGRAM_SESSION_NAME
+    return TelegramClient(session, int(TELEGRAM_API_ID), TELEGRAM_API_HASH)
+
+
 async def collect_all_channels() -> list[dict]:
     if not TELEGRAM_API_ID or not TELEGRAM_API_HASH:
         logger.warning(
@@ -184,15 +194,25 @@ async def collect_all_channels() -> list[dict]:
 
     resultats = []
     db = SessionLocal()
+    client = _creer_client()
     try:
-        async with TelegramClient(
-            TELEGRAM_SESSION_NAME, int(TELEGRAM_API_ID), TELEGRAM_API_HASH
-        ) as client:
-            for channel in TELEGRAM_CHANNELS:
-                resultat = await _collect_channel(client, db, channel)
-                resultats.append(resultat)
-                await asyncio.sleep(DELAI_ENTRE_CANAUX_SECONDES)
+        # connect() et non « async with » : ce dernier DEMANDE le numéro de
+        # téléphone au clavier si la session est absente ou périmée, ce qui
+        # bloquerait une collecte planifiée (PC ou GitHub). Ici : jamais interactif.
+        await client.connect()
+        if not await client.is_user_authorized():
+            logger.error(
+                "Session Telegram absente ou expirée : collecte ignorée. "
+                "Recrée-la avec « python -m backend.ingestion.collector_telegram "
+                "--session-string » (GitHub) ou « --login » (PC)."
+            )
+            return []
+        for channel in TELEGRAM_CHANNELS:
+            resultat = await _collect_channel(client, db, channel)
+            resultats.append(resultat)
+            await asyncio.sleep(DELAI_ENTRE_CANAUX_SECONDES)
     finally:
+        await client.disconnect()
         db.close()
 
     return resultats
@@ -205,6 +225,23 @@ async def _login_seulement():
         moi = await client.get_me()
         print(f"Connecté en tant que : {moi.first_name} ({moi.phone})")
         print(f"Session enregistrée dans {TELEGRAM_SESSION_NAME}.session")
+
+
+async def _generer_session_texte():
+    """Ouvre une NOUVELLE session (téléphone, code, éventuel mot de passe) et l'affiche en texte."""
+    async with TelegramClient(StringSession(), int(TELEGRAM_API_ID), TELEGRAM_API_HASH) as client:
+        moi = await client.get_me()
+        print(f"\nConnecté en tant que : {moi.first_name} ({moi.phone})")
+        print("\nCopie TOUT le texte entre les deux lignes, dans un secret GitHub nommé")
+        print("TELEGRAM_SESSION_STRING :\n")
+        print("-" * 60)
+        print(client.session.save())
+        print("-" * 60)
+        print(
+            "\nATTENTION : ce texte donne un accès complet à ce compte Telegram.\n"
+            "Ne le colle nulle part ailleurs que dans le secret GitHub, ne le partage jamais,\n"
+            "et utilise un compte Telegram dédié (pas ton compte personnel)."
+        )
 
 
 def main():
@@ -231,6 +268,11 @@ def main():
         action="store_true",
         help="Se connecter une première fois (interactif) sans collecter.",
     )
+    parser.add_argument(
+        "--session-string",
+        action="store_true",
+        help="Créer une session en TEXTE pour GitHub Actions (interactif, une seule fois).",
+    )
     args = parser.parse_args()
 
     if not TELEGRAM_API_ID or not TELEGRAM_API_HASH:
@@ -242,6 +284,10 @@ def main():
 
     if args.login:
         asyncio.run(_login_seulement())
+        return
+
+    if args.session_string:
+        asyncio.run(_generer_session_texte())
         return
 
     resultats = asyncio.run(collect_all_channels())

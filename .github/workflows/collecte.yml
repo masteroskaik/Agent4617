@@ -1,11 +1,12 @@
-name: Collecte France Travail
+name: Collecte France Travail et Telegram
 
-# Collecte chaque nuit les offres France Travail dans la base Neon, puis supprime
-# les offres de plus de RETENTION_JOURS jours (voir backend/db/purge.py).
+# Collecte chaque nuit les offres France Travail ET Telegram dans la base Neon,
+# puis supprime les offres de plus de RETENTION_JOURS jours (backend/db/purge.py).
 #
-# Telegram n'est PAS collecté ici : il demande une session ouverte avec ton numéro
-# de téléphone. Il se collecte depuis ton ordinateur (voir DEPLOIEMENT.txt, étape 9).
-# Les variables TELEGRAM_* ne sont volontairement pas fournies : l'étape est ignorée.
+# Telegram n'est collecte que si les secrets TELEGRAM_* sont renseignes (sinon l'etape
+# est ignoree). La session Telegram est fournie sous forme de TEXTE
+# (TELEGRAM_SESSION_STRING) : voir DEPLOIEMENT.txt, section 10.B.
+# IMPORTANT : ne pas utiliser la meme session sur GitHub et sur ton PC en meme temps.
 
 on:
   schedule:
@@ -43,4 +44,8 @@ jobs:
           FRANCE_TRAVAIL_CLIENT_ID: ${{ secrets.FRANCE_TRAVAIL_CLIENT_ID }}
           FRANCE_TRAVAIL_CLIENT_SECRET: ${{ secrets.FRANCE_TRAVAIL_CLIENT_SECRET }}
           FRANCE_TRAVAIL_MOTS_CLES: ${{ vars.FRANCE_TRAVAIL_MOTS_CLES }}
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+          TELEGRAM_SESSION_STRING: ${{ secrets.TELEGRAM_SESSION_STRING }}
+          TELEGRAM_CHANNELS: ${{ vars.TELEGRAM_CHANNELS }}
           RETENTION_JOURS: ${{ vars.RETENTION_JOURS }}
